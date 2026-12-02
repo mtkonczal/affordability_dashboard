@@ -13,11 +13,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 335.364,
-      "latest_date": "2026-09-01",
-      "yoy_change": 4.84,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 337.412,
+      "latest_date": "2026-10-01",
+      "yoy_change": 5.49,
+      "n_obs": 321
     },
     "gas": {
       "id": "gas",
@@ -32,11 +32,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 4.153,
-      "latest_date": "2026-11-02",
-      "yoy_change": 36.84,
-      "n_obs": 1401
+      "last_updated": "2026-12-02",
+      "latest_value": 3.505,
+      "latest_date": "2026-11-30",
+      "yoy_change": 14.51,
+      "n_obs": 1405
     },
     "diesel": {
       "id": "diesel",
@@ -51,11 +51,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 6.292,
-      "latest_date": "2026-11-02",
-      "yoy_change": 69.23,
-      "n_obs": 1401
+      "last_updated": "2026-12-02",
+      "latest_value": 5.474,
+      "latest_date": "2026-11-30",
+      "yoy_change": 42.89,
+      "n_obs": 1405
     },
     "electricity": {
       "id": "electricity",
@@ -70,11 +70,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 0.196,
-      "latest_date": "2026-09-01",
-      "yoy_change": 4.26,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 0.19,
+      "latest_date": "2026-10-01",
+      "yoy_change": 1.06,
+      "n_obs": 321
     },
     "utility_gas": {
       "id": "utility_gas",
@@ -89,11 +89,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 1.7,
-      "latest_date": "2026-09-01",
-      "yoy_change": 5.39,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 1.691,
+      "latest_date": "2026-10-01",
+      "yoy_change": 4.84,
+      "n_obs": 321
     },
     "groceries": {
       "id": "groceries",
@@ -108,11 +108,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 321.111,
-      "latest_date": "2026-09-01",
-      "yoy_change": 1.77,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 322.535,
+      "latest_date": "2026-10-01",
+      "yoy_change": 2.22,
+      "n_obs": 321
     },
     "eggs": {
       "id": "eggs",
@@ -127,11 +127,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 2.272,
-      "latest_date": "2026-09-01",
-      "yoy_change": -34.86,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 2.32,
+      "latest_date": "2026-10-01",
+      "yoy_change": -33.49,
+      "n_obs": 321
     },
     "ground_beef": {
       "id": "ground_beef",
@@ -146,11 +146,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 6.792,
-      "latest_date": "2026-09-01",
-      "yoy_change": 7.42,
-      "n_obs": 319
+      "last_updated": "2026-12-02",
+      "latest_value": 6.755,
+      "latest_date": "2026-10-01",
+      "yoy_change": 6.83,
+      "n_obs": 320
     },
     "chicken_breast": {
       "id": "chicken_breast",
@@ -165,11 +165,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 4.203,
-      "latest_date": "2026-09-01",
-      "yoy_change": 0.74,
-      "n_obs": 248
+      "last_updated": "2026-12-02",
+      "latest_value": 4.099,
+      "latest_date": "2026-10-01",
+      "yoy_change": -1.75,
+      "n_obs": 249
     },
     "milk": {
       "id": "milk",
@@ -184,11 +184,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 4.106,
-      "latest_date": "2026-09-01",
-      "yoy_change": -0.56,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 4.101,
+      "latest_date": "2026-10-01",
+      "yoy_change": -0.68,
+      "n_obs": 321
     },
     "bread": {
       "id": "bread",
@@ -203,11 +203,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 1.83,
-      "latest_date": "2026-09-01",
-      "yoy_change": -1.98,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 1.861,
+      "latest_date": "2026-10-01",
+      "yoy_change": -0.32,
+      "n_obs": 321
     },
     "coffee": {
       "id": "coffee",
@@ -222,11 +222,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 9.332,
-      "latest_date": "2026-09-01",
-      "yoy_change": 2.11,
-      "n_obs": 280
+      "last_updated": "2026-12-02",
+      "latest_value": 9.249,
+      "latest_date": "2026-10-01",
+      "yoy_change": 1.2,
+      "n_obs": 281
     },
     "bacon": {
       "id": "bacon",
@@ -241,11 +241,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 6.756,
-      "latest_date": "2026-09-01",
-      "yoy_change": -7.33,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 6.686,
+      "latest_date": "2026-10-01",
+      "yoy_change": -8.29,
+      "n_obs": 321
     },
     "car_insurance": {
       "id": "car_insurance",
@@ -261,11 +261,11 @@
       "overlay_only": false,
       "rebase": true,
       "source_note": "BLS · Motor Vehicle Insurance CPI (not on FRED)",
-      "last_updated": "2026-11-07",
-      "latest_value": 850.388,
-      "latest_date": "2026-09-01",
-      "yoy_change": -4.98,
-      "n_obs": 319
+      "last_updated": "2026-12-02",
+      "latest_value": 856.439,
+      "latest_date": "2026-10-01",
+      "yoy_change": -4.31,
+      "n_obs": 320
     },
     "new_cars": {
       "id": "new_cars",
@@ -280,11 +280,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 179.615,
-      "latest_date": "2026-09-01",
-      "yoy_change": 0.61,
-      "n_obs": 321
+      "last_updated": "2026-12-02",
+      "latest_value": 179.924,
+      "latest_date": "2026-10-01",
+      "yoy_change": 0.74,
+      "n_obs": 322
     },
     "used_cars": {
       "id": "used_cars",
@@ -299,11 +299,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 182.176,
-      "latest_date": "2026-09-01",
-      "yoy_change": -1.46,
-      "n_obs": 321
+      "last_updated": "2026-12-02",
+      "latest_value": 179.946,
+      "latest_date": "2026-10-01",
+      "yoy_change": -3.31,
+      "n_obs": 322
     },
     "childcare": {
       "id": "childcare",
@@ -319,11 +319,11 @@
       "overlay_only": false,
       "rebase": true,
       "source_note": "BLS · Day Care and Preschool CPI (not on FRED)",
-      "last_updated": "2026-11-07",
-      "latest_value": 403.842,
-      "latest_date": "2026-09-01",
-      "yoy_change": 3.13,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 405.568,
+      "latest_date": "2026-10-01",
+      "yoy_change": 3.57,
+      "n_obs": 321
     },
     "home_health_care": {
       "id": "home_health_care",
@@ -339,11 +339,11 @@
       "overlay_only": false,
       "rebase": true,
       "source_note": "BLS · Home Health Care CPI (not on FRED)",
-      "last_updated": "2026-11-07",
-      "latest_value": 194.269,
-      "latest_date": "2026-09-01",
-      "yoy_change": 3.29,
-      "n_obs": 246
+      "last_updated": "2026-12-02",
+      "latest_value": 194.702,
+      "latest_date": "2026-10-01",
+      "yoy_change": 3.52,
+      "n_obs": 247
     },
     "zori_rent": {
       "id": "zori_rent",
@@ -359,11 +359,11 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "Zillow Observed Rent Index (ZORI), smoothed & seasonally adjusted",
-      "last_updated": "2026-11-07",
-      "latest_value": 1932,
-      "latest_date": "2026-09-01",
-      "yoy_change": 2.88,
-      "n_obs": 141
+      "last_updated": "2026-12-02",
+      "latest_value": 1913,
+      "latest_date": "2026-10-01",
+      "yoy_change": 3.02,
+      "n_obs": 142
     },
     "median_home_price": {
       "id": "median_home_price",
@@ -378,7 +378,7 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 393300,
       "latest_date": "2026-07-01",
       "yoy_change": -4.1,
@@ -397,11 +397,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 7.18,
-      "latest_date": "2026-11-05",
-      "yoy_change": 16.37,
-      "n_obs": 1401
+      "last_updated": "2026-12-02",
+      "latest_value": 7.21,
+      "latest_date": "2026-11-25",
+      "yoy_change": 15.18,
+      "n_obs": 1404
     },
     "aca_benchmark_premium": {
       "id": "aca_benchmark_premium",
@@ -417,7 +417,7 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "KFF State Health Facts, Average Marketplace Premiums by Metal Tier (annual)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 703,
       "latest_date": "2027-01-01",
       "yoy_change": 12.48,
@@ -437,7 +437,7 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "KFF State Health Facts, Health Insurance Coverage of the Total Population (annual)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 8.2,
       "latest_date": "2024-01-01",
       "yoy_change": 3.8,
@@ -457,7 +457,7 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "Census ACS 1-year, table B25070 (annual)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 51.8,
       "latest_date": "2025-01-01",
       "yoy_change": 0,
@@ -476,7 +476,7 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 4.1,
       "latest_date": "2026-10-01",
       "yoy_change": -6.82,
@@ -495,7 +495,7 @@
       "invert_color": true,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 38,
       "latest_date": "2026-10-01",
       "yoy_change": 3.12,
@@ -515,7 +515,7 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "Census ACS 1-year, table B19080 (annual)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 35046,
       "latest_date": "2025-01-01",
       "yoy_change": 3.76,
@@ -534,11 +534,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 336.298,
-      "latest_date": "2026-09-01",
-      "yoy_change": 3.72,
-      "n_obs": 320
+      "last_updated": "2026-12-02",
+      "latest_value": 337.476,
+      "latest_date": "2026-10-01",
+      "yoy_change": 4.08,
+      "n_obs": 321
     },
     "credit_card_delinquency": {
       "id": "credit_card_delinquency",
@@ -553,11 +553,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 2.85,
-      "latest_date": "2026-04-01",
-      "yoy_change": -6.25,
-      "n_obs": 106
+      "last_updated": "2026-12-02",
+      "latest_value": 2.83,
+      "latest_date": "2026-07-01",
+      "yoy_change": -5.03,
+      "n_obs": 107
     },
     "mortgage_delinquency": {
       "id": "mortgage_delinquency",
@@ -572,11 +572,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 1.86,
-      "latest_date": "2026-04-01",
-      "yoy_change": 4.49,
-      "n_obs": 106
+      "last_updated": "2026-12-02",
+      "latest_value": 1.81,
+      "latest_date": "2026-07-01",
+      "yoy_change": 1.12,
+      "n_obs": 107
     },
     "debt_per_capita": {
       "id": "debt_per_capita",
@@ -592,7 +592,7 @@
       "overlay_only": false,
       "rebase": false,
       "source_note": "NY Fed Consumer Credit Panel / Equifax (annual, Q4)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 63200,
       "latest_date": "2025-12-01",
       "yoy_change": 2.5,
@@ -612,7 +612,7 @@
       "overlay_only": true,
       "rebase": false,
       "source_note": "NY Fed Consumer Credit Panel / Equifax (annual, Q4)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 5460,
       "latest_date": "2025-12-01",
       "yoy_change": -1.8,
@@ -632,7 +632,7 @@
       "overlay_only": true,
       "rebase": false,
       "source_note": "NY Fed Consumer Credit Panel / Equifax (annual, Q4)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 4350,
       "latest_date": "2025-12-01",
       "yoy_change": 4.07,
@@ -652,7 +652,7 @@
       "overlay_only": true,
       "rebase": false,
       "source_note": "NY Fed Consumer Credit Panel / Equifax (annual, Q4)",
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 12.4,
       "latest_date": "2025-12-01",
       "yoy_change": 10.71,
@@ -671,11 +671,11 @@
       "invert_color": false,
       "overlay_only": true,
       "rebase": true,
-      "last_updated": "2026-11-07",
-      "latest_value": 719.87,
-      "latest_date": "2026-04-01",
-      "yoy_change": 3.03,
-      "n_obs": 106
+      "last_updated": "2026-12-02",
+      "latest_value": 723.22,
+      "latest_date": "2026-07-01",
+      "yoy_change": 2.93,
+      "n_obs": 107
     },
     "us_median_income": {
       "id": "us_median_income",
@@ -690,7 +690,7 @@
       "invert_color": true,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
+      "last_updated": "2026-12-02",
       "latest_value": 87460,
       "latest_date": "2025-01-01",
       "yoy_change": 2.64,
@@ -710,11 +710,11 @@
       "invert_color": false,
       "overlay_only": false,
       "rebase": false,
-      "last_updated": "2026-11-07",
-      "latest_value": 51,
-      "latest_date": "2026-09-01",
-      "yoy_change": -0.39,
-      "n_obs": 141
+      "last_updated": "2026-12-02",
+      "latest_value": 50.3,
+      "latest_date": "2026-10-01",
+      "yoy_change": -0.2,
+      "n_obs": 142
     }
   },
   "states": {
