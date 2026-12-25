@@ -5,6 +5,7 @@ node tests/run.js            # everything
 node --test tests/data_contract.test.js
 node --test tests/helpers.test.js
 node --test tests/source_parity.test.js
+node --test tests/refresh_guard.test.js
 ```
 
 No dependencies, no build step, no `package.json`. Node 18+ and the repo as it
@@ -64,6 +65,12 @@ on `SERIES` keeping its current formatting (one `  list(` per entry, one
 `    key = value` per line, no multi-line strings) and **throws** if that stops
 holding, because a parser that silently returns nothing would turn this suite
 into one that always passes.
+
+**`refresh_guard.test.js`** compares the payloads on disk with the ones committed
+at `HEAD` and fails if a series, state metric or state disappeared, a latest
+date moved back, history starts later, or observations fell by more than 10%.
+It runs in the monthly workflow before the commit; on a clean checkout it
+compares identical files. Record a deliberate loss in its `ALLOWED` map.
 
 **`helpers.test.js`** pins the pure logic in `index.html`'s first
 `<script type="text/babel">` block: `fmtVal`, `ordinal`, the anchor resolution

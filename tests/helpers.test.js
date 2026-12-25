@@ -667,6 +667,14 @@ test('fact: a non-FRED series names its own source instead of saying FRED', () =
   assert.match(s2, /Source: federal data, via/);
 });
 
+test('fact: a series fetched from BLS itself cites BLS and the series id, not FRED', () => {
+  const s = buildFactText(factItem({
+    fred_id: undefined, source_note: 'BLS LAUS', series_id: 'LASST170000000000003',
+  }), { anchorId: '2019' });
+  assert.match(s, /Source: BLS LAUS series LASST170000000000003, via/);
+  assert.doesNotMatch(s, /FRED/);
+});
+
 
 // ── Card order: newest added first (August 2026) ────────────────────────────
 // The National and My State grids order by most-recently-added, not by

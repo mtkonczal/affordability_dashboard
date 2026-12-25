@@ -120,19 +120,23 @@ site on the last good data. Details in [`tests/README.md`](tests/README.md).
 Keys are read from the environment (or `.Renviron` locally; repository
 secrets in CI):
 
-- `BLS_KEY` (required) — seasonally adjusted CPI subindexes not on FRED.
+- `BLS_KEY` (required) — CPI subindexes, average prices, and state
+  unemployment and wages.
   Free: https://data.bls.gov/registrationEngine/
 - `CENSUS_API_KEY` (required) — renter weights and ACS series.
   Free: https://api.census.gov/data/key_signup.html
-- `EIA_KEY` (optional) — state electricity bills; skipped loudly if absent.
+- `EIA_KEY` — state electricity bills. Without it (or if EIA is down) the run
+  reuses the committed data with a warning, and fails once that data is more
+  than 6 months old.
   Free: https://www.eia.gov/opendata/
 
 ## Data sources
 
 | Source | Used for |
 |---|---|
-| FRED (St. Louis Fed) | Most national and state series (prices, wages, unemployment, home prices, income) |
-| BLS API | Seasonally adjusted CPI subindexes and average prices |
+| FRED (St. Louis Fed) | Most national series; state median income |
+| BLS API | Seasonally adjusted CPI subindexes and average prices; state unemployment and wages |
+| FHFA | State home prices |
 | Zillow (ZORI) | Rents, aggregated from counties to states |
 | Census Bureau (ACS) | Renter-household weights, income percentiles, rent burden |
 | KFF State Health Facts | ACA benchmark premiums, uninsured rate |

@@ -60,8 +60,8 @@ jobs:
           # Required: county renter-household weights for the ZORI state-rent
           # aggregation (free key: https://api.census.gov/data/key_signup.html)
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
-          # Optional: state electricity bills (free key: https://www.eia.gov/opendata/).
-          # The script skips that metric, without failing, when unset.
+          # State electricity bills (free key: https://www.eia.gov/opendata/).
+          # Unset or EIA down: reuses committed data up to 6 months old.
           EIA_KEY: ${{ secrets.EIA_KEY }}
         run: Rscript fetch_data.R
 

@@ -155,19 +155,19 @@ window.ABOUT_CONTENT = `
       <tbody>
         <tr>
           <td><b>Unemployment rate</b></td>
-          <td>BLS Local Area Unemployment Statistics, via FRED</td>
+          <td>BLS Local Area Unemployment Statistics</td>
           <td>Monthly</td>
           <td>Seasonally adjusted.</td>
         </tr>
         <tr>
           <td><b>Hourly wages</b></td>
-          <td>BLS state Current Employment Statistics, via FRED</td>
+          <td>BLS state Current Employment Statistics</td>
           <td>Monthly</td>
           <td>Average hourly earnings, all private employees. Not seasonally adjusted, so month-to-month movement inside a state partly reflects seasonality; year-over-year and baseline comparisons are unaffected. Series start in 2007.</td>
         </tr>
         <tr>
           <td><b>Home prices</b></td>
-          <td>FHFA All-Transactions House Price Index, via FRED</td>
+          <td>FHFA All-Transactions House Price Index</td>
           <td>Quarterly</td>
           <td>An index shown as percent change, not a dollar price; dollar-level state sale prices require proprietary data. Index levels aren't comparable across states, so this series is left off the map. Not seasonally adjusted.</td>
         </tr>

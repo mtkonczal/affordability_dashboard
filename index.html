@@ -606,7 +606,7 @@ async function downloadCardAsPNG({
   ctx.textAlign = 'left';
   ctx.fillText('ECONOMICSECURITYPROJECT.ORG', padX, footerY);
   ctx.textAlign = 'right';
-  ctx.fillText(item.fred_id ? `SOURCE · FRED · ${item.fred_id}` : `SOURCE · ${item.source_note || 'DERIVED'}`, W - padX, footerY);
+  ctx.fillText(item.fred_id ? `SOURCE · FRED · ${item.fred_id}` : `SOURCE · ${[item.source_note || 'DERIVED', item.series_id].filter(Boolean).join(' · ')}`, W - padX, footerY);
 
   // Trigger download
   await new Promise((resolve) => {
@@ -615,7 +615,7 @@ async function downloadCardAsPNG({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${item.id}-${item.fred_id || 'derived'}.png`;
+      a.download = `${item.id}-${item.fred_id || item.series_id || 'derived'}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -634,7 +634,8 @@ function downloadCSV(item) {
   // drop these lines regardless of position; a bare read still parses the data.
   const sourceLine = item.fred_id
     ? `# ${item.label} — FRED ${item.fred_id}\n# Source: https://fred.stlouisfed.org/series/${item.fred_id}\n`
-    : `# ${item.label} — ${item.source_note || 'Derived from public data'}\n`;
+    : `# ${item.label} — ${[item.source_note || 'Derived from public data', item.series_id].filter(Boolean).join(' ')}\n`
+      + (item.series_id && item.source_url ? `# Source: ${item.source_url}\n` : '');
   const csv = `${header}${body}\n\n${sourceLine}`;
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -971,7 +972,7 @@ function buildFactText(item, opts = {}) {
 
   const src = item.fred_id
     ? `${item.source_note || 'FRED'} series ${item.fred_id}`
-    : (item.source_note || 'federal data');
+    : (item.source_note || 'federal data') + (item.series_id ? ` series ${item.series_id}` : '');
   const rankPart = opts.rankText ? ` — ${opts.rankText}` : '';
   return `${main}${secondaries}${rankPart}. Source: ${src}, via the Economic Security Project Affordability Dashboard.`;
 }
@@ -2029,7 +2030,7 @@ function ChartCard({ item, anchorId, displayMode, priceType, cpiData, overlayIte
             : item.source_url;
           const srcLabel = item.fred_id
             ? `Source · FRED · ${item.fred_id}`
-            : `Source · ${item.source_note || 'View source'}`;
+            : `Source · ${[item.source_note || 'View source', item.series_id].filter(Boolean).join(' · ')}`;
           return srcUrl ? (
             <a
               href={srcUrl}
@@ -2046,7 +2047,7 @@ function ChartCard({ item, anchorId, displayMode, priceType, cpiData, overlayIte
             <span>{item.source_note || 'Derived from public data'}</span>
           );
         })()}
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }} data-export-hide>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap' }} data-export-hide>
           <CopyFactButton item={item} factLabel={factLabel} priceType={priceType} cpiData={cpiData} rankText={rankText}
                           anchorId={activeId} since={cardSince} />
           <button
@@ -2605,8 +2606,11 @@ function StateView({ data, code, setCode, anchorId, displayMode, priceType }) {
         description: m.description,
         color: m.color,
         fred_id: sm.fred_id,
+        // BLS series fetched from BLS itself: credit and link that series, not
+        // FRED's mirror of it.
+        series_id: sm.series_id,
         source_note: m.source_label,
-        source_url: m.source_url,
+        source_url: sm.series_id ? `https://data.bls.gov/timeseries/${sm.series_id}` : m.source_url,
         rebase: m.rebase,
         invert_color: m.invert_color,
         already_real: ALREADY_REAL_IDS.has(m.id),

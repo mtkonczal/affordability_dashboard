@@ -16,8 +16,8 @@
 # Keys (read from .Renviron / environment):
 #   BLS_KEY         — required: SA CPI subindexes not on FRED
 #   CENSUS_API_KEY  — required: county renter-household weights for state rent
-#   EIA_KEY         — optional: state average residential electricity bills;
-#                     skipped loudly if absent
+#   EIA_KEY         — state average residential electricity bills; without it
+#                     the run reuses the committed series, with a warning
 
 # Some shells (this machine's default, some CI runners) start R in the "C"
 # locale, under which non-ASCII characters (en dashes, ÷) get written out as
@@ -50,7 +50,7 @@ compact <- function(x) Filter(Negate(is.null), x)
 
 # ── Fetch helpers ──────────────────────────────────────────────────────────────
 
-# Retry wrapper: transient network failures are the common case at ~250
+# Retry wrapper: transient network failures are the common case at ~50
 # requests per refresh; 3 tries with exponential backoff before giving up.
 with_retry <- function(expr_fn, what, tries = 3) {
   for (i in seq_len(tries)) {
@@ -74,69 +74,85 @@ fetch_fred <- function(fred_id, from = "2000-01-01") {
   df
 }
 
-# Fetch a BLS series as a data.frame using the BLS Public Data API v2.
-# Requires BLS_KEY in .Renviron. Used for series that aren't on FRED — in
-# particular, seasonally-adjusted CPI subindexes (CUSR…) that FRED publishes
-# only as not-seasonally-adjusted (CUUR…). The API limits each request to a
-# 20-year window; we chunk if `from` is older than that.
-fetch_bls <- function(bls_id, from = "2000-01-01") {
+# Fetch several FRED series of the SAME frequency in few requests. Returns
+# out[[id]] = data.frame(date, value).
+# fredgraph.csv takes comma-separated ids but silently returns only the first
+# 12 (HTTP 200, no message), so chunk at 12 and insist that every id came back.
+# No `cosd=` trimming: a single start date applies only to the first id.
+fetch_fred_many <- function(fred_ids, from = "2000-01-01") {
+  out <- list()
+  for (ids in split(fred_ids, ceiling(seq_along(fred_ids) / 12))) {
+    u <- paste0("https://fred.stlouisfed.org/graph/fredgraph.csv?id=",
+                paste(ids, collapse = ","))
+    df <- with_retry(function() {
+      d <- read.csv(url(u), stringsAsFactors = FALSE, check.names = FALSE)
+      lost <- setdiff(ids, names(d))
+      if (length(lost)) stop("not returned: ", paste(lost, collapse = ", "))
+      d
+    }, "FRED batch fetch failed")
+    for (id in ids) {
+      one <- data.frame(date  = df[[1]],
+                        value = suppressWarnings(as.numeric(df[[id]])),
+                        stringsAsFactors = FALSE)
+      out[[id]] <- one[!is.na(one$value) & one$date >= from, ]
+    }
+  }
+  out
+}
+
+# One POST to the BLS Public Data API v2: up to 50 series, up to 20 years.
+# Returns raw observations keyed by series id. Requires BLS_KEY in .Renviron.
+bls_request <- function(bls_ids, start_year, end_year) {
   api_key <- Sys.getenv("BLS_KEY")
   if (!nzchar(api_key)) stop("BLS_KEY not set in .Renviron")
 
-  start_year <- as.integer(format(as.Date(from), "%Y"))
-  end_year   <- as.integer(format(Sys.Date(),    "%Y"))
+  payload <- toJSON(list(
+    seriesid        = I(unname(bls_ids)),
+    startyear       = as.character(start_year),
+    endyear         = as.character(end_year),
+    registrationkey = api_key
+  ), auto_unbox = TRUE)
 
-  all_obs <- list()
-  win_start <- start_year
-  while (win_start <= end_year) {
-    win_end <- min(win_start + 19, end_year)
+  tmp <- tempfile(fileext = ".json")
+  on.exit(unlink(tmp))
+  writeLines(payload, tmp)
 
-    payload <- toJSON(list(
-      seriesid        = I(c(bls_id)),
-      startyear       = as.character(win_start),
-      endyear         = as.character(win_end),
-      registrationkey = api_key
-    ), auto_unbox = TRUE)
+  # Note: R's system2 concatenates args with spaces and runs them through
+  # the shell, so any arg that contains a space or special character must
+  # be shQuote'd here or the shell will re-split it. Without quoting,
+  # "Content-Type: application/json" becomes two tokens and curl drops
+  # the header entirely (BLS then returns HTTP 415).
+  raw <- suppressWarnings(system2(
+    "curl",
+    args = c("-s", "--max-time", "60", "-X", "POST",
+             "-H", shQuote("Content-Type: application/json"),
+             "--data-binary", shQuote(paste0("@", tmp)),
+             shQuote("https://api.bls.gov/publicAPI/v2/timeseries/data/")),
+    stdout = TRUE
+  ))
+  if (length(raw) == 0) stop("BLS API: empty response (network or curl issue)")
 
-    tmp <- tempfile(fileext = ".json")
-    writeLines(payload, tmp)
-
-    # Note: R's system2 concatenates args with spaces and runs them through
-    # the shell, so any arg that contains a space or special character must
-    # be shQuote'd here or the shell will re-split it. Without quoting,
-    # "Content-Type: application/json" becomes two tokens and curl drops
-    # the header entirely (BLS then returns HTTP 415).
-    raw <- system2(
-      "curl",
-      args = c("-s", "--max-time", "30", "-X", "POST",
-               "-H", shQuote("Content-Type: application/json"),
-               "--data-binary", shQuote(paste0("@", tmp)),
-               shQuote("https://api.bls.gov/publicAPI/v2/timeseries/data/")),
-      stdout = TRUE
-    )
-    unlink(tmp)
-    if (length(raw) == 0) stop("BLS API: empty response (network or curl issue)")
-
-    body <- paste(raw, collapse = "")
-    parsed <- tryCatch(
-      fromJSON(body, simplifyVector = FALSE),
-      error = function(e) stop("BLS API: non-JSON response (first 200 chars): ",
-                               substr(body, 1, 200))
-    )
-    if (!identical(parsed$status, "REQUEST_SUCCEEDED")) {
-      stop("BLS API: ", paste(unlist(parsed$message), collapse = "; "))
-    }
-
-    series_list <- parsed$Results$series
-    if (length(series_list) > 0 && length(series_list[[1]]$data) > 0) {
-      all_obs <- c(all_obs, series_list[[1]]$data)
-    }
-    win_start <- win_end + 1
+  body <- paste(raw, collapse = "")
+  parsed <- tryCatch(
+    fromJSON(body, simplifyVector = FALSE),
+    error = function(e) stop("BLS API: non-JSON response (first 200 chars): ",
+                             substr(body, 1, 200))
+  )
+  if (!identical(parsed$status, "REQUEST_SUCCEEDED")) {
+    stop("BLS API: ", paste(unlist(parsed$message), collapse = "; "))
   }
 
-  if (length(all_obs) == 0) stop("BLS API returned no observations for ", bls_id)
+  # Match on seriesID, never on position in the response.
+  series <- parsed$Results$series
+  obs <- setNames(lapply(series, function(s) s$data),
+                  vapply(series, function(s) s$seriesID, character(1)))
+  lost <- setdiff(bls_ids, names(obs))
+  if (length(lost)) stop("BLS API: not returned: ", paste(lost, collapse = ", "))
+  obs
+}
 
-  rows <- lapply(all_obs, function(x) {
+bls_obs_to_df <- function(obs, from) {
+  rows <- lapply(obs, function(x) {
     p <- x$period
     date <- if (startsWith(p, "M") && p != "M13") {
       sprintf("%s-%02d-01", x$year, as.integer(substr(p, 2, 3)))
@@ -157,8 +173,71 @@ fetch_bls <- function(bls_id, from = "2000-01-01") {
     stringsAsFactors = FALSE
   )
   df <- df[order(df$date), ]
-  df <- df[df$date >= from, ]
-  df
+  df[df$date >= from, ]
+}
+
+# Fetch any number of BLS series: 50 per request, one request per 20-year
+# window (both are API limits). Returns out[[id]] = data.frame(date, value).
+# The first window may be empty for a series that starts late; a later one may
+# not, because that means BLS dropped recent data and we would publish a
+# truncated series.
+fetch_bls_many <- function(bls_ids, from = "2000-01-01") {
+  start_year <- as.integer(format(as.Date(from), "%Y"))
+  end_year   <- as.integer(format(Sys.Date(),    "%Y"))
+
+  all_obs <- setNames(vector("list", length(bls_ids)), bls_ids)
+  for (ids in split(bls_ids, ceiling(seq_along(bls_ids) / 50))) {
+    for (win_start in seq(start_year, end_year, by = 20)) {
+      win_end <- min(win_start + 19, end_year)
+      # A window opening in the current year is legitimately empty in January.
+      may_be_empty <- win_start == start_year || win_start == end_year
+      got <- with_retry(function() {
+        obs   <- bls_request(ids, win_start, win_end)
+        empty <- ids[lengths(obs[ids]) == 0]
+        if (length(empty) && !may_be_empty)
+          stop("BLS API: no ", win_start, "-", win_end, " observations for ",
+               paste(empty, collapse = ", "))
+        obs
+      }, "BLS fetch failed")
+      for (id in ids) all_obs[[id]] <- c(all_obs[[id]], got[[id]])
+    }
+  }
+
+  none <- bls_ids[lengths(all_obs[bls_ids]) == 0]
+  if (length(none)) stop("BLS API returned no observations for ",
+                         paste(none, collapse = ", "))
+  lapply(all_obs, bls_obs_to_df, from = from)
+}
+
+# Single-series form, used by the national cards. Used for series that aren't
+# on FRED — in particular, seasonally-adjusted CPI subindexes (CUSR…) that FRED
+# publishes only as not-seasonally-adjusted (CUUR…).
+fetch_bls <- function(bls_id, from = "2000-01-01") {
+  fetch_bls_many(bls_id, from = from)[[1]]
+}
+
+# FHFA All-Transactions HPI for every state, from FHFA's own quarterly file:
+# the same index FRED mirrors as {ST}STHPI (NSA, 1980 Q1 = 100). Headerless:
+# state, year, quarter, index. Returns out[[code]] = data.frame(date, value).
+FHFA_STATE_URL <- "https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_at_state.csv"
+
+fetch_fhfa_states <- function(codes, from = "2000-01-01") {
+  raw <- with_retry(function() {
+    d <- read.csv(url(FHFA_STATE_URL), header = FALSE, stringsAsFactors = FALSE)
+    if (ncol(d) != 4 || !all(d[[3]] %in% 1:4))
+      stop("unexpected format (expected state, year, quarter, index)")
+    lost <- setdiff(codes, d[[1]])
+    if (length(lost)) stop("states missing: ", paste(lost, collapse = ", "))
+    d
+  }, "FHFA state HPI fetch failed")
+  names(raw) <- c("code", "year", "qtr", "value")
+  raw$date  <- sprintf("%d-%02d-01", raw$year, (raw$qtr - 1) * 3 + 1)
+  raw$value <- suppressWarnings(as.numeric(raw$value))
+  raw <- raw[!is.na(raw$value) & raw$date >= from, ]
+  setNames(lapply(codes, function(code) {
+    d <- raw[raw$code == code, c("date", "value")]
+    d[order(d$date), ]
+  }), codes)
 }
 
 # ── National series configuration ─────────────────────────────────────────────
@@ -809,14 +888,16 @@ SERIES <- list(
 )
 
 # ── State configuration ────────────────────────────────────────────────────────
-# All 50 states + DC. FRED ID patterns (each verified against fredgraph.csv
-# for edge cases — DC, VT — before adoption; the fetch loop fails loudly on
-# any ID that doesn't resolve):
-#   unemployment : {ST}UR              — LAUS unemployment rate, monthly SA
-#   wages        : SMU{fips}000000500000003 — CES avg hourly earnings, total
-#                  private, monthly NSA (starts 2007)
-#   home_prices  : {ST}STHPI           — FHFA All-Transactions HPI, quarterly
-#   income       : MEHOINUS{ST}A672N   — real median household income, annual
+# All 50 states + DC. Sources and ID patterns; the fetch loop fails loudly on
+# any state that doesn't come back. Unemployment, wages and home prices came
+# from FRED one state at a time until December 2026; the agencies' own feeds
+# carry the same values in a handful of requests:
+#   unemployment : BLS API, LASST{fips}0000000000003 — LAUS unemployment rate,
+#                  monthly SA (what FRED mirrors as {ST}UR)
+#   wages        : BLS API, SMU{fips}000000500000003 — CES avg hourly earnings,
+#                  total private, monthly NSA (starts 2007)
+#   home_prices  : FHFA's state file — All-Transactions HPI, quarterly NSA
+#   income       : FRED, MEHOINUS{ST}A672N — real median household income, annual
 # Rent comes from Zillow ZORI county data aggregated with ACS renter-household
 # weights (see below). No state CPI exists — the tracker must never imply one.
 
@@ -882,10 +963,11 @@ STATE_METRICS <- list(
     color        = "#065F46",
     national_id  = "unemployment",
     frequency    = "Monthly",
-    source_label = "BLS LAUS via FRED",
+    source_label = "BLS LAUS",
     source_url   = "https://www.bls.gov/lau/",
     description  = "Unemployment rate, seasonally adjusted. BLS Local Area Unemployment Statistics.",
-    fred_pattern = function(s) paste0(s$code, "UR"),
+    source       = "bls",
+    bls_pattern  = function(s) paste0("LASST", s$fips, "0000000000003"),
     from         = "2000-01-01",
     round_digits = 1
   ),
@@ -897,10 +979,11 @@ STATE_METRICS <- list(
     color        = "#10B981",
     national_id  = "hourly_earnings",
     frequency    = "Monthly",
-    source_label = "BLS State CES via FRED",
+    source_label = "BLS State CES",
     source_url   = "https://www.bls.gov/sae/",
     description  = "Average hourly earnings of all private employees. BLS state Current Employment Statistics, not seasonally adjusted.",
-    fred_pattern = function(s) paste0("SMU", s$fips, "000000500000003"),
+    source       = "bls",
+    bls_pattern  = function(s) paste0("SMU", s$fips, "000000500000003"),
     from         = "2007-01-01",
     invert_color = TRUE,
     round_digits = 2
@@ -913,10 +996,10 @@ STATE_METRICS <- list(
     color        = "#4338CA",
     national_id  = "us_home_price_index",
     frequency    = "Quarterly",
-    source_label = "FHFA via FRED",
+    source_label = "FHFA",
     source_url   = "https://www.fhfa.gov/data/hpi",
     description  = "FHFA All-Transactions House Price Index, quarterly, not seasonally adjusted.",
-    fred_pattern = function(s) paste0(s$code, "STHPI"),
+    source       = "fhfa",
     from         = "2000-01-01",
     round_digits = 2
   ),
@@ -1244,16 +1327,13 @@ fetch_zori <- function() {
 }
 
 # ── EIA-861M: average residential electricity bills by state (optional) ───────
-# Requires a free EIA API key (https://www.eia.gov/opendata/). Skipped, loudly
-# but without failing the run, when EIA_KEY is absent — the tracker simply
-# won't have the electricity_bill state metric until the key is added.
+# Requires a free EIA API key (https://www.eia.gov/opendata/). Without a key, or
+# if EIA is down, the run reuses the committed series (last_good_eia_bills).
 fetch_eia_bills <- function() {
   key <- Sys.getenv("EIA_KEY")
   if (!nzchar(key)) {
-    cat("\nEIA_KEY not set — skipping state electricity bills.",
-        "\nRegister a free key at https://www.eia.gov/opendata/ and add",
-        "EIA_KEY to .Renviron (and the GitHub Actions secrets) to enable.\n")
-    return(NULL)
+    stop("EIA_KEY not set (free key: https://www.eia.gov/opendata/; add it to ",
+         ".Renviron and the GitHub Actions secrets)")
   }
 
   base <- paste0(
@@ -1291,6 +1371,29 @@ fetch_eia_bills <- function() {
     colnames(sub) <- c("date", "value")
     out[[code]] <- list(data = sub, coverage = 1)
   }
+  out
+}
+
+# Fallback when EIA can't be reached: rebuild the metric from the committed wide
+# CSV. Dropping it instead made the electricity bill vanish from the site with
+# every test still green. Refuses data more than 6 months old, so a permanently
+# broken feed stops the refresh rather than quietly going stale (EIA itself
+# runs about 2-3 months behind).
+EIA_FALLBACK_MAX_MONTHS <- 6
+
+last_good_eia_bills <- function(path = file.path("data", "state_electricity_bill.csv")) {
+  if (!file.exists(path)) stop("no committed electricity data to fall back on")
+  wide   <- read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
+  latest <- max(wide$date)
+  age    <- as.numeric(difftime(Sys.Date(), as.Date(latest), units = "days")) / 30.44
+  if (age > EIA_FALLBACK_MAX_MONTHS)
+    stop(sprintf("committed electricity data ends %s, too old to reuse", latest))
+  out <- list()
+  for (code in setdiff(names(wide), "date")) {
+    d <- data.frame(date = wide$date, value = wide[[code]], stringsAsFactors = FALSE)
+    out[[code]] <- list(data = d[!is.na(d$value), ], coverage = 1)
+  }
+  cat(sprintf("::warning::EIA unavailable; electricity bills reuse committed data through %s\n", latest))
   out
 }
 
@@ -1520,7 +1623,6 @@ if (!is.null(all_data$zori_rent) && !is.null(all_data$hourly_earnings)) {
 }
 
 # ── State download loop ───────────────────────────────────────────────────────
-# ~200 FRED requests; a short sleep keeps us polite to the public endpoint.
 cat("\n── State series ─────────────────────────────\n")
 
 eia <- NULL
@@ -1544,13 +1646,16 @@ for (metric in STATE_METRICS) {
   if (!is.null(metric$source) && metric$source == "eia") {
     if (is.null(eia)) {
       eia <- tryCatch(fetch_eia_bills(), error = function(e) {
-        # Optional layer: a broken EIA feed shouldn't block the CPI refresh,
-        # but say so loudly.
-        cat("  ✗ EIA fetch failed:", conditionMessage(e), "— skipping electricity bills\n")
-        NULL
+        # A broken EIA feed shouldn't block the CPI refresh, but it must not
+        # remove the metric from the site either.
+        cat("  ✗ EIA fetch failed:", conditionMessage(e), "\n")
+        tryCatch(last_good_eia_bills(), error = function(e2) {
+          cat("  ✗ EIA fallback failed:", conditionMessage(e2), "\n")
+          NULL
+        })
       })
     }
-    if (is.null(eia)) next
+    if (is.null(eia)) { failures <- c(failures, "state_electricity_bill"); next }
     for (s in STATES) {
       e <- eia[[s$code]]
       if (is.null(e)) next
@@ -1609,25 +1714,46 @@ for (metric in STATE_METRICS) {
     next
   }
 
-  # FRED-pattern metrics
-  n_ok <- 0
-  for (s in STATES) {
-    fid <- metric$fred_pattern(s)
-    res <- tryCatch({
-      df <- fetch_fred(fid, from = metric$from)
-      if (nrow(df) < 4) stop("too few observations (", nrow(df), ")")
-      df$value <- round(df$value, metric$round_digits)
-      list(data = df, fred_id = fid)
-    }, error = function(e) {
-      cat(sprintf("  ✗ %s (%s): %s\n", s$code, fid, conditionMessage(e)))
-      failures <<- c(failures, paste0("state_", tolower(s$code), "_", metric$id))
+  # Per-state series fetched in bulk: BLS, FHFA, or a FRED id pattern.
+  codes <- vapply(STATES, function(s) s$code, character(1))
+  src   <- metric$source %||% "fred"
+  ids   <- switch(src,
+    bls  = vapply(STATES, metric$bls_pattern,  character(1)),
+    fhfa = codes,
+    fred = vapply(STATES, metric$fred_pattern, character(1)),
+    stop("unknown state metric source: ", src)
+  )
+  got <- tryCatch(
+    switch(src,
+      bls  = fetch_bls_many(ids,    from = metric$from),
+      fhfa = fetch_fhfa_states(ids, from = metric$from),
+      fred = fetch_fred_many(ids,   from = metric$from)
+    ),
+    error = function(e) {
+      cat("  ✗", conditionMessage(e), "\n")
+      failures <<- c(failures, paste0("state_", metric$id))
       NULL
-    })
-    if (!is.null(res)) {
-      state_results[[s$code]][[metric$id]] <- res
-      n_ok <- n_ok + 1
     }
-    Sys.sleep(0.25)
+  )
+  if (is.null(got)) next
+
+  n_ok <- 0
+  for (i in seq_along(codes)) {
+    df <- got[[ids[i]]]
+    if (nrow(df) < 4) {
+      cat(sprintf("  ✗ %s (%s): too few observations (%d)\n", codes[i], ids[i], nrow(df)))
+      failures <- c(failures, paste0("state_", tolower(codes[i]), "_", metric$id))
+      next
+    }
+    df$value <- round(df$value, metric$round_digits)
+    # fred_id makes the front end credit and link FRED, so only a series that
+    # came from FRED may carry it. BLS ids travel as series_id.
+    state_results[[codes[i]]][[metric$id]] <- compact(list(
+      data      = df,
+      fred_id   = if (src == "fred") ids[i],
+      series_id = if (src == "bls")  ids[i]
+    ))
+    n_ok <- n_ok + 1
   }
   cat(sprintf("  ✓ %d/%d states\n", n_ok, length(STATES)))
 }
@@ -1671,6 +1797,7 @@ summarize_series <- function(res, metric_id = NULL, code = NULL) {
     latest_date  = tail(df$date, 1),
     yoy_change   = { c <- yoy_pct(df); if (!is.na(c)) c else NULL },
     fred_id      = res$fred_id %||% NULL,
+    series_id    = res$series_id %||% NULL,
     coverage     = res$coverage %||% NULL,
     rank         = if (!is.null(rinfo) && !is.null(code)) rinfo$rank[[code]] else NULL,
     rank_n       = if (!is.null(rinfo) && !is.null(code) && !is.null(rinfo$rank[[code]])) rinfo$n else NULL,
@@ -1826,8 +1953,9 @@ cat(sprintf(
 
 # Fail loudly (non-zero exit) if anything didn't fetch, so the GitHub
 # Action's commit step is skipped and the deployed site keeps serving its
-# last good data instead of a build silently missing a card. (EIA skipped
-# for lack of a key is not a failure; a broken Zillow feed is.)
+# last good data instead of a build silently missing a card. (An EIA
+# outage covered by recent committed data is not a failure; a broken Zillow
+# feed is.)
 # Entries marked optional (the Census series, until the first
 # scripts/fetch_census.py run) may be absent without failing the build.
 optional_ids <- vapply(Filter(function(x) isTRUE(x$optional), SERIES),

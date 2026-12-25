@@ -35,6 +35,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 
 # B19080 (income quintile upper limits) first appears in the ACS 1-year
@@ -81,7 +82,9 @@ def fetch(url, tries=3):
             with urllib.request.urlopen(url, timeout=60) as r:
                 return json.load(r)
         except Exception as e:  # noqa: BLE001 — retry any transient failure
-            if i == tries - 1:
+            # 404 is an answer (vintage not published), not a hiccup.
+            missing = isinstance(e, urllib.error.HTTPError) and e.code == 404
+            if missing or i == tries - 1:
                 raise
             print(f"    retry after: {e}")
             time.sleep(2 ** (i + 1))
@@ -129,6 +132,15 @@ def year_rows(year, key):
     return out
 
 
+def years_and_places_lost(path, rows):
+    """(date, code) pairs already on disk that `rows` would drop."""
+    if not os.path.exists(path):
+        return set()
+    with open(path, newline="") as f:
+        on_disk = {(r["date"], r["code"]) for r in csv.DictReader(f)}
+    return on_disk - {(date, code) for date, code, _ in rows}
+
+
 def main():
     key = get_key()
     last_year = time.localtime().tm_year - 1
@@ -140,10 +152,11 @@ def main():
             continue
         try:
             got = year_rows(year, key)
-        except Exception as e:  # noqa: BLE001
-            # The newest vintage may simply not be out yet; anything else
-            # about a past year should fail loudly.
-            if year >= last_year:
+        except urllib.error.HTTPError as e:
+            # Only a 404 on the newest vintage means "not out yet". Any other
+            # error, a timeout included, must not be read as a missing year:
+            # that rewrote the files without it.
+            if e.code == 404 and year >= last_year:
                 print(f"  {year}: not available yet ({e}) — stopping here")
                 break
             raise
@@ -153,9 +166,16 @@ def main():
         print(f"  {year}: ok ({len(got['income_20th'])} geographies)")
         time.sleep(0.5)
 
+    # Check every file before writing any, so a refusal leaves all three intact.
     for sid, rows in series.items():
         if not rows:
             sys.exit(f"No data collected for {sid}")
+        lost = years_and_places_lost(os.path.join("data", "census", f"{sid}.csv"), rows)
+        if lost:
+            sys.exit(f"{sid}: refusing to overwrite, would lose {len(lost)} published "
+                     f"value(s), e.g. {sorted(lost)[-1]}")
+
+    for sid, rows in series.items():
         path = os.path.join("data", "census", f"{sid}.csv")
         with open(path, "w", newline="") as f:
             w = csv.writer(f)
@@ -169,4 +189,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # The workflow step is continue-on-error, so a failure here would otherwise
+    # stay green; the ::warning:: puts it on the run's summary page.
+    try:
+        main()
+    except (Exception, SystemExit) as e:  # noqa: BLE001
+        if not isinstance(e, SystemExit) or e.code:
+            print(f"::warning::Census ACS refresh failed, keeping committed data: "
+                  f"{type(e).__name__ if not isinstance(e, SystemExit) else e.code}")
+        raise

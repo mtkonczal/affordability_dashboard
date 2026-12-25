@@ -10,14 +10,14 @@ pieces fit together.
 1. **Add the API-key secrets.** Settings → Secrets and variables → Actions →
    New repository secret:
    - `BLS_KEY` (required) — several series (car insurance, childcare, the
-     average-price grocery items, and electricity/natural gas per unit) come
-     from the BLS API rather than FRED's public CSV endpoint.
+     average-price grocery items, electricity/natural gas per unit, and state
+     unemployment and wages) come from the BLS API rather than FRED's public CSV endpoint.
    - `CENSUS_API_KEY` (required) — county renter-household weights for the
      state rent aggregation. Free signup:
      https://api.census.gov/data/key_signup.html
-   - `EIA_KEY` (optional) — enables the state electricity-bill metric. Free
-     signup: https://www.eia.gov/opendata/. Without it the script skips that
-     metric with a loud message and everything else still refreshes.
+   - `EIA_KEY` — the state electricity-bill metric. Free signup:
+     https://www.eia.gov/opendata/. Without it the script reuses the committed
+     data with a warning, and fails once that data is over 6 months old.
 2. **Enable GitHub Pages.** Settings → Pages → Source: "Deploy from a
    branch" → Branch: `main` / root. (If you'd rather not serve the raw repo
    root, this can be pointed at a dedicated branch instead — ask if you want
