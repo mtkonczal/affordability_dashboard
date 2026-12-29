@@ -615,7 +615,7 @@ async function downloadCardAsPNG({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${item.id}-${item.fred_id || item.series_id || 'derived'}.png`;
+      a.download = `${[item.id, item.fred_id || item.series_id].filter(Boolean).join('-')}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -635,7 +635,7 @@ function downloadCSV(item) {
   const sourceLine = item.fred_id
     ? `# ${item.label} — FRED ${item.fred_id}\n# Source: https://fred.stlouisfed.org/series/${item.fred_id}\n`
     : `# ${item.label} — ${[item.source_note || 'Derived from public data', item.series_id].filter(Boolean).join(' ')}\n`
-      + (item.series_id && item.source_url ? `# Source: ${item.source_url}\n` : '');
+      + (/^https?:/.test(item.source_url || '') ? `# Source: ${item.source_url}\n` : '');
   const csv = `${header}${body}\n\n${sourceLine}`;
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

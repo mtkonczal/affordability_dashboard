@@ -178,19 +178,20 @@ bls_obs_to_df <- function(obs, from) {
 
 # Fetch any number of BLS series: 50 per request, one request per 20-year
 # window (both are API limits). Returns out[[id]] = data.frame(date, value).
-# The first window may be empty for a series that starts late; a later one may
-# not, because that means BLS dropped recent data and we would publish a
-# truncated series.
+# Windows count BACK from the current year: counting forward from 2007 would
+# open a 2027-2027 window on Jan 1, 2027, and BLS rejects a request whose start
+# year it has no data for yet. The newest window may not be empty, because that
+# means BLS dropped recent data and we would publish a truncated series; older
+# ones may, for a series that starts late.
 fetch_bls_many <- function(bls_ids, from = "2000-01-01") {
   start_year <- as.integer(format(as.Date(from), "%Y"))
   end_year   <- as.integer(format(Sys.Date(),    "%Y"))
 
   all_obs <- setNames(vector("list", length(bls_ids)), bls_ids)
   for (ids in split(bls_ids, ceiling(seq_along(bls_ids) / 50))) {
-    for (win_start in seq(start_year, end_year, by = 20)) {
-      win_end <- min(win_start + 19, end_year)
-      # A window opening in the current year is legitimately empty in January.
-      may_be_empty <- win_start == start_year || win_start == end_year
+    for (win_end in seq(end_year, start_year, by = -20)) {
+      win_start    <- max(win_end - 19, start_year)
+      may_be_empty <- win_end != end_year
       got <- with_retry(function() {
         obs   <- bls_request(ids, win_start, win_end)
         empty <- ids[lengths(obs[ids]) == 0]
